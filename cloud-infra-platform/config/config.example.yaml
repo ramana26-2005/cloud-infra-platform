@@ -1,0 +1,66 @@
+platform:
+  name: "my-infra-platform"
+  log_level: "INFO"        # DEBUG | INFO | WARNING | ERROR
+  log_dir: "./logs"
+
+cloud:
+  aws:
+    enabled: true
+    regions:
+      - "us-east-1"
+      - "eu-west-1"
+    profile: "default"     # AWS CLI profile name
+  gcp:
+    enabled: false
+    project_id: "your-gcp-project-id"
+  azure:
+    enabled: false
+    subscription_id: "your-subscription-id"
+
+alerts:
+  slack:
+    enabled: true
+    webhook_url: "${SLACK_WEBHOOK_URL}"   # set via env var
+  email:
+    enabled: false
+    smtp_host: "smtp.gmail.com"
+    smtp_port: 587
+    username: "${EMAIL_USERNAME}"
+    password: "${EMAIL_PASSWORD}"
+    recipients:
+      - "ops@yourcompany.com"
+  pagerduty:
+    enabled: false
+    integration_key: "${PAGERDUTY_KEY}"
+
+thresholds:
+  cpu_percent: 85
+  memory_percent: 80
+  disk_percent: 90
+  network_errors_per_min: 100
+  cost_daily_usd: 500
+
+rules:
+  - id: restart-unhealthy
+    description: "Restart EC2 instances failing status checks"
+    trigger:
+      metric: "status_check"
+      condition: "!= ok"
+    action: restart_instance
+    enabled: true
+
+  - id: scale-down-idle
+    description: "Stop EC2 instances with < 5% CPU for 30+ minutes"
+    trigger:
+      metric: "cpu_percent"
+      condition: "< 5"
+      duration_minutes: 30
+    action: stop_instance
+    enabled: true
+
+  - id: snapshot-weekly
+    description: "Take EBS snapshots every Sunday at 02:00 UTC"
+    trigger:
+      schedule: "0 2 * * 0"
+    action: take_snapshot
+    enabled: true
